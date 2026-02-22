@@ -181,13 +181,13 @@
   <div class="narr-card full">
     <h3>About This Paper</h3>
     <p>
-      Pada tahun <span class="highlight">1989</span>, Yann LeCun dan timnya di AT&amp;T Bell Laboratories
-      mempublikasikan paper yang menjadi tonggak sejarah deep learning. Mereka menunjukkan bahwa
-      neural network bisa <span class="highlight">belajar langsung dari gambar mentah</span> (raw pixels)
-      untuk mengenali tulisan tangan &mdash; tanpa perlu fitur buatan manusia. Network ini digunakan oleh
-      <span class="highlight">U.S. Postal Service</span> untuk membaca kode pos pada surat.
-      Arsitekturnya menjadi cikal bakal <span class="highlight">Convolutional Neural Network (CNN)</span>
-      yang mendominasi computer vision modern.
+      In <span class="highlight">1989</span>, Yann LeCun and his team at AT&amp;T Bell Laboratories
+      published a landmark paper in the history of deep learning. They demonstrated that
+      a neural network could <span class="highlight">learn directly from raw pixels</span>
+      to recognize handwritten characters &mdash; without any hand-crafted features. This network was used by the
+      <span class="highlight">U.S. Postal Service</span> to automatically read zip codes on mail.
+      Its architecture became the foundation of the <span class="highlight">Convolutional Neural Network (CNN)</span>
+      that dominates modern computer vision.
     </p>
   </div>
 
@@ -201,59 +201,59 @@
       <tr><td>H3</td><td>Fully Connected</td><td>30</td><td>5,790</td></tr>
       <tr><td>Output</td><td>Fully Connected</td><td>10</td><td>310</td></tr>
     </table>
-    <p>Total: hanya <span class="highlight">9,760 parameter</span> &mdash; sangat kecil dibanding model modern
-    yang memiliki jutaan hingga miliaran parameter.</p>
+    <p>Total: only <span class="highlight">9,760 parameters</span> &mdash; incredibly small compared to modern models
+    that have millions to billions of parameters.</p>
   </div>
 
   <div class="narr-card">
     <h3>Key Innovations</h3>
     <ul>
-      <li><span class="highlight">Weight Sharing</span> &mdash; Unit dalam satu feature map berbagi bobot yang sama,
-        mengurangi parameter secara drastis dan memberikan translasi invariansi</li>
-      <li><span class="highlight">Feature Maps</span> &mdash; Layer H1 memiliki 12 "peta fitur" yang masing-masing
-        mendeteksi pola berbeda (tepi, sudut, dll.) di seluruh lokasi gambar</li>
-      <li><span class="highlight">Sparse Connectivity</span> &mdash; Di H2, setiap filter hanya terhubung ke 8 dari 12
-        feature map H1, mengurangi komputasi dan meningkatkan generalisasi</li>
-      <li><span class="highlight">End-to-End Learning</span> &mdash; Seluruh pipeline dari pixel mentah hingga klasifikasi
-        dipelajari melalui backpropagation</li>
+      <li><span class="highlight">Weight Sharing</span> &mdash; Units within the same feature map share identical weights,
+        drastically reducing parameters and providing translation invariance</li>
+      <li><span class="highlight">Feature Maps</span> &mdash; Layer H1 has 12 feature maps, each detecting
+        different patterns (edges, corners, etc.) across all image locations</li>
+      <li><span class="highlight">Sparse Connectivity</span> &mdash; In H2, each filter connects to only 8 of the 12
+        H1 feature maps, reducing computation and improving generalization</li>
+      <li><span class="highlight">End-to-End Learning</span> &mdash; The entire pipeline from raw pixels to classification
+        is learned through backpropagation</li>
     </ul>
   </div>
 
   <div class="narr-card">
     <h3>Training Details</h3>
     <ul>
-      <li><span class="highlight">Dataset:</span> 9,298 digit dari kode pos tulisan tangan (7,291 train / 2,007 test)</li>
-      <li><span class="highlight">Input:</span> Gambar 16&times;16 pixel, grayscale [-1, +1]</li>
+      <li><span class="highlight">Dataset:</span> 9,298 handwritten zip code digits (7,291 train / 2,007 test)</li>
+      <li><span class="highlight">Input:</span> 16&times;16 pixel grayscale images, normalized to [-1, +1]</li>
       <li><span class="highlight">Loss:</span> Mean Squared Error (MSE)</li>
       <li><span class="highlight">Optimizer:</span> SGD, learning rate 0.03, batch size 1</li>
-      <li><span class="highlight">Activation:</span> tanh di semua layer</li>
-      <li><span class="highlight">Epochs:</span> 23 pass melalui training set</li>
+      <li><span class="highlight">Activation:</span> tanh across all layers</li>
+      <li><span class="highlight">Epochs:</span> 23 passes through the training set</li>
     </ul>
   </div>
 
   <div class="narr-card">
     <h3>Results</h3>
     <table class="arch-table">
-      <tr><th>Metric</th><th>Paper (1989)</th><th>Karpathy (PyTorch)</th><th>Kami (Node.js)</th></tr>
+      <tr><th>Metric</th><th>Paper (1989)</th><th>Karpathy (PyTorch)</th><th>Ours (Node.js)</th></tr>
       <tr><td>Train loss</td><td>2.5e-3</td><td>4.07e-3</td><td>4.85e-3</td></tr>
       <tr><td>Train error</td><td>0.14%</td><td>0.62%</td><td>0.86%</td></tr>
       <tr><td>Test loss</td><td>1.8e-2</td><td>2.84e-2</td><td>3.02e-2</td></tr>
       <tr><td>Test error</td><td>5.0%</td><td>4.09%</td><td>4.19%</td></tr>
       <tr><td>Test misses</td><td>102</td><td>82</td><td>84</td></tr>
     </table>
-    <p>Perbedaan kecil karena dataset yang berbeda (MNIST vs. zip code asli)
-      dan PRNG yang berbeda antar implementasi.</p>
+    <p>Small differences are expected due to different datasets (MNIST vs. original zip codes)
+      and different PRNG implementations.</p>
   </div>
 
   <div class="narr-card full">
     <h3>How This Demo Works</h3>
     <p>
-      Implementasi ini di-reproduce sepenuhnya dalam <span class="highlight">pure Node.js</span> tanpa
-      framework ML &mdash; semua operasi konvolusi, backpropagation, dan SGD ditulis manual dari scratch.
-      Setelah training 23 epoch (~27 detik), bobot disimpan ke JSON. Browser kemudian menjalankan
-      <span class="highlight">forward pass</span> langsung: gambar yang anda buat di-resize ke 16&times;16 pixel,
-      dinormalisasi ke [-1, +1], lalu diproses melalui 4 layer CNN persis seperti di paper original.
-      Prediksi terjadi secara <span class="highlight">real-time di browser</span> tanpa server round-trip.
+      This implementation is fully reproduced in <span class="highlight">pure Node.js</span> without
+      any ML frameworks &mdash; all convolution, backpropagation, and SGD operations are written manually from scratch.
+      After training for 23 epochs (~27 seconds), the weights are saved to JSON. The browser then runs the
+      <span class="highlight">forward pass</span> directly: your drawing is resized to 16&times;16 pixels,
+      normalized to [-1, +1], and processed through the 4-layer CNN exactly as described in the original paper.
+      Prediction happens <span class="highlight">in real-time in the browser</span> with no server round-trip.
     </p>
   </div>
 
