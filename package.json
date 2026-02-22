@@ -1,0 +1,10 @@
+{
+  "name": "lecun1989-nodejs",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "LeCun 1989 CNN reproduction in pure Node.js",
+  "scripts": {
+    "prepro": "node prepro.js",
+    "train": "node repro.js"
+  }
+}

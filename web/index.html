@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeCun 1989 CNN - Digit Recognition</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: #0f0f0f;
+    color: #e0e0e0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 24px 60px;
+  }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 28px; max-width: 720px; }
+  h1 { font-size: 1.6rem; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .header .tagline { font-size: 0.9rem; color: #4fc3f7; margin-bottom: 16px; }
+  .header .paper-ref {
+    font-size: 0.78rem; color: #777; line-height: 1.5;
+    border-left: 3px solid #333; padding-left: 12px; text-align: left;
+  }
+  .header .paper-ref em { color: #999; font-style: normal; }
+
+  /* Main layout */
+  .main {
+    display: flex; gap: 32px; flex-wrap: wrap;
+    justify-content: center; align-items: flex-start;
+    margin-bottom: 36px;
+  }
+  .panel {
+    background: #1a1a1a; border: 1px solid #2a2a2a;
+    border-radius: 12px; padding: 20px;
+  }
+  .panel-title {
+    font-size: 0.72rem; text-transform: uppercase;
+    letter-spacing: 0.08em; color: #666; margin-bottom: 12px;
+  }
+
+  /* Drawing canvas */
+  .draw-area { text-align: center; }
+  #drawCanvas {
+    border: 2px solid #333; border-radius: 8px;
+    cursor: crosshair; background: #000;
+    display: block; margin-bottom: 12px; touch-action: none;
+  }
+  .btn {
+    padding: 8px 24px; border: 1px solid #444; border-radius: 6px;
+    background: #222; color: #ccc; font-size: 0.85rem;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn:hover { background: #333; border-color: #666; }
+
+  /* Preview */
+  .preview-section { text-align: center; }
+  #previewCanvas {
+    border: 1px solid #333; border-radius: 4px;
+    image-rendering: pixelated; display: block; margin: 0 auto 16px;
+  }
+
+  /* Prediction */
+  .prediction { min-width: 240px; }
+  .pred-digit {
+    font-size: 5rem; font-weight: 700; text-align: center;
+    line-height: 1; margin-bottom: 16px; color: #4fc3f7; min-height: 80px;
+  }
+  .bars { display: flex; flex-direction: column; gap: 4px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; height: 22px; }
+  .bar-label { font-size: 0.85rem; font-weight: 600; width: 16px; text-align: right; color: #999; }
+  .bar-track { flex: 1; height: 16px; background: #222; border-radius: 3px; overflow: hidden; }
+  .bar-fill {
+    height: 100%; border-radius: 3px; background: #333;
+    transition: width 0.15s, background 0.15s; min-width: 0;
+  }
+  .bar-fill.active { background: #4fc3f7; }
+  .bar-pct { font-size: 0.75rem; width: 40px; text-align: right; color: #666; }
+
+  /* Kernels */
+  .kernels-section { margin-top: 24px; }
+  .kernels-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .kernel-cell { text-align: center; }
+  .kernel-cell canvas { border: 1px solid #333; border-radius: 2px; image-rendering: pixelated; }
+  .kernel-cell .lbl { font-size: 0.6rem; color: #555; margin-top: 2px; }
+
+  .status { margin-top: 20px; font-size: 0.8rem; color: #555; }
+
+  /* Narrative section */
+  .narrative {
+    max-width: 820px; width: 100%;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+  }
+  .narrative .full { grid-column: 1 / -1; }
+  .narr-card {
+    background: #141414; border: 1px solid #222; border-radius: 10px;
+    padding: 20px;
+  }
+  .narr-card h3 {
+    font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: #4fc3f7; margin-bottom: 10px;
+  }
+  .narr-card p, .narr-card li {
+    font-size: 0.82rem; color: #999; line-height: 1.65;
+  }
+  .narr-card ul { padding-left: 18px; }
+  .narr-card li { margin-bottom: 4px; }
+  .narr-card .highlight { color: #e0e0e0; font-weight: 600; }
+  .narr-card code {
+    font-size: 0.78rem; background: #1e1e1e; padding: 1px 5px;
+    border-radius: 3px; color: #ccc;
+  }
+
+  .arch-table {
+    width: 100%; border-collapse: collapse; margin: 10px 0;
+    font-size: 0.78rem;
+  }
+  .arch-table th {
+    text-align: left; color: #666; font-weight: 600;
+    padding: 6px 8px; border-bottom: 1px solid #2a2a2a;
+  }
+  .arch-table td {
+    padding: 5px 8px; color: #aaa; border-bottom: 1px solid #1e1e1e;
+  }
+  .arch-table td:last-child { text-align: right; color: #4fc3f7; }
+
+  .footer {
+    margin-top: 36px; text-align: center;
+    font-size: 0.72rem; color: #444; max-width: 600px;
+  }
+  .footer a { color: #4fc3f7; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- Header with paper reference -->
+<div class="header">
+  <h1>LeCun 1989 CNN</h1>
+  <p class="tagline">Reproduction of one of the first Convolutional Neural Networks</p>
+  <div class="paper-ref">
+    <em>Y. LeCun, B. Boser, J. S. Denker, D. Henderson, R. E. Howard, W. Hubbard, L. D. Jackel</em><br>
+    "Backpropagation Applied to Handwritten Zip Code Recognition"<br>
+    <em>Neural Computation</em>, Vol. 1, pp. 541&ndash;551, 1989 &mdash; AT&amp;T Bell Laboratories
+  </div>
+</div>
+
+<!-- Interactive Demo -->
+<div class="main">
+  <div class="panel draw-area">
+    <div class="panel-title">Draw here</div>
+    <canvas id="drawCanvas" width="280" height="280"></canvas>
+    <button class="btn" id="clearBtn">Clear</button>
+  </div>
+
+  <div>
+    <div class="panel preview-section">
+      <div class="panel-title">CNN input (16&times;16)</div>
+      <canvas id="previewCanvas" width="128" height="128"></canvas>
+    </div>
+    <div class="panel kernels-section">
+      <div class="panel-title">H1 learned kernels (5&times;5)</div>
+      <div class="kernels-grid" id="kernelsGrid"></div>
+    </div>
+  </div>
+
+  <div class="panel prediction">
+    <div class="panel-title">Prediction</div>
+    <div class="pred-digit" id="predDigit">?</div>
+    <div class="bars" id="bars"></div>
+  </div>
+</div>
+
+<div class="status" id="status">Loading weights...</div>
+
+<!-- Narrative / Explanation -->
+<div class="narrative">
+
+  <div class="narr-card full">
+    <h3>About This Paper</h3>
+    <p>
+      Pada tahun <span class="highlight">1989</span>, Yann LeCun dan timnya di AT&amp;T Bell Laboratories
+      mempublikasikan paper yang menjadi tonggak sejarah deep learning. Mereka menunjukkan bahwa
+      neural network bisa <span class="highlight">belajar langsung dari gambar mentah</span> (raw pixels)
+      untuk mengenali tulisan tangan &mdash; tanpa perlu fitur buatan manusia. Network ini digunakan oleh
+      <span class="highlight">U.S. Postal Service</span> untuk membaca kode pos pada surat.
+      Arsitekturnya menjadi cikal bakal <span class="highlight">Convolutional Neural Network (CNN)</span>
+      yang mendominasi computer vision modern.
+    </p>
+  </div>
+
+  <div class="narr-card">
+    <h3>Network Architecture</h3>
+    <table class="arch-table">
+      <tr><th>Layer</th><th>Type</th><th>Output</th><th>Params</th></tr>
+      <tr><td>Input</td><td>Image</td><td>1&times;16&times;16</td><td>&mdash;</td></tr>
+      <tr><td>H1</td><td>Conv 5&times;5, stride 2</td><td>12&times;8&times;8</td><td>1,068</td></tr>
+      <tr><td>H2</td><td>Sparse Conv 5&times;5, stride 2</td><td>12&times;4&times;4</td><td>2,592</td></tr>
+      <tr><td>H3</td><td>Fully Connected</td><td>30</td><td>5,790</td></tr>
+      <tr><td>Output</td><td>Fully Connected</td><td>10</td><td>310</td></tr>
+    </table>
+    <p>Total: hanya <span class="highlight">9,760 parameter</span> &mdash; sangat kecil dibanding model modern
+    yang memiliki jutaan hingga miliaran parameter.</p>
+  </div>
+
+  <div class="narr-card">
+    <h3>Key Innovations</h3>
+    <ul>
+      <li><span class="highlight">Weight Sharing</span> &mdash; Unit dalam satu feature map berbagi bobot yang sama,
+        mengurangi parameter secara drastis dan memberikan translasi invariansi</li>
+      <li><span class="highlight">Feature Maps</span> &mdash; Layer H1 memiliki 12 "peta fitur" yang masing-masing
+        mendeteksi pola berbeda (tepi, sudut, dll.) di seluruh lokasi gambar</li>
+      <li><span class="highlight">Sparse Connectivity</span> &mdash; Di H2, setiap filter hanya terhubung ke 8 dari 12
+        feature map H1, mengurangi komputasi dan meningkatkan generalisasi</li>
+      <li><span class="highlight">End-to-End Learning</span> &mdash; Seluruh pipeline dari pixel mentah hingga klasifikasi
+        dipelajari melalui backpropagation</li>
+    </ul>
+  </div>
+
+  <div class="narr-card">
+    <h3>Training Details</h3>
+    <ul>
+      <li><span class="highlight">Dataset:</span> 9,298 digit dari kode pos tulisan tangan (7,291 train / 2,007 test)</li>
+      <li><span class="highlight">Input:</span> Gambar 16&times;16 pixel, grayscale [-1, +1]</li>
+      <li><span class="highlight">Loss:</span> Mean Squared Error (MSE)</li>
+      <li><span class="highlight">Optimizer:</span> SGD, learning rate 0.03, batch size 1</li>
+      <li><span class="highlight">Activation:</span> tanh di semua layer</li>
+      <li><span class="highlight">Epochs:</span> 23 pass melalui training set</li>
+    </ul>
+  </div>
+
+  <div class="narr-card">
+    <h3>Results</h3>
+    <table class="arch-table">
+      <tr><th>Metric</th><th>Paper (1989)</th><th>Karpathy (PyTorch)</th><th>Kami (Node.js)</th></tr>
+      <tr><td>Train loss</td><td>2.5e-3</td><td>4.07e-3</td><td>4.85e-3</td></tr>
+      <tr><td>Train error</td><td>0.14%</td><td>0.62%</td><td>0.86%</td></tr>
+      <tr><td>Test loss</td><td>1.8e-2</td><td>2.84e-2</td><td>3.02e-2</td></tr>
+      <tr><td>Test error</td><td>5.0%</td><td>4.09%</td><td>4.19%</td></tr>
+      <tr><td>Test misses</td><td>102</td><td>82</td><td>84</td></tr>
+    </table>
+    <p>Perbedaan kecil karena dataset yang berbeda (MNIST vs. zip code asli)
+      dan PRNG yang berbeda antar implementasi.</p>
+  </div>
+
+  <div class="narr-card full">
+    <h3>How This Demo Works</h3>
+    <p>
+      Implementasi ini di-reproduce sepenuhnya dalam <span class="highlight">pure Node.js</span> tanpa
+      framework ML &mdash; semua operasi konvolusi, backpropagation, dan SGD ditulis manual dari scratch.
+      Setelah training 23 epoch (~27 detik), bobot disimpan ke JSON. Browser kemudian menjalankan
+      <span class="highlight">forward pass</span> langsung: gambar yang anda buat di-resize ke 16&times;16 pixel,
+      dinormalisasi ke [-1, +1], lalu diproses melalui 4 layer CNN persis seperti di paper original.
+      Prediksi terjadi secara <span class="highlight">real-time di browser</span> tanpa server round-trip.
+    </p>
+  </div>
+
+</div>
+
+<div class="footer">
+  Based on <a href="https://github.com/karpathy/lecun1989-repro" target="_blank">karpathy/lecun1989-repro</a>
+  &mdash; Faithful reproduction of LeCun et al. 1989 in pure Node.js (zero dependencies)
+</div>
+
+<script>
+// ============================================================
+// CNN Forward Pass (ported from repro.js)
+// ============================================================
+const H2_CONN = [
+  [0,1,2,3,4,5,6,7],
+  [4,5,6,7,8,9,10,11],
+  [0,1,2,3,8,9,10,11],
+];
+
+function pad2d(data, channels, h, w, pad, padValue) {
+  const ph = h + 2*pad, pw = w + 2*pad;
+  const out = new Float64Array(channels * ph * pw);
+  out.fill(padValue);
+  for (let c = 0; c < channels; c++)
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        out[(c*ph + y+pad)*pw + x+pad] = data[(c*h+y)*w+x];
+  return out;
+}
+
+function forward(input, W) {
+  const x0 = pad2d(input, 1, 16, 16, 2, -1.0);
+  const h1 = new Float64Array(768);
+  for (let f = 0; f < 12; f++)
+    for (let oy = 0; oy < 8; oy++)
+      for (let ox = 0; ox < 8; ox++) {
+        let s = 0;
+        for (let ky = 0; ky < 5; ky++)
+          for (let kx = 0; kx < 5; kx++)
+            s += x0[(oy*2+ky)*20 + ox*2+kx] * W.H1w[f*25 + ky*5+kx];
+        const i = (f*8+oy)*8+ox;
+        h1[i] = Math.tanh(s + W.H1b[i]);
+      }
+
+  const h1p = pad2d(h1, 12, 8, 8, 2, -1.0);
+  const h2 = new Float64Array(192);
+  for (let g = 0; g < 3; g++) {
+    const inp = H2_CONN[g];
+    for (let fi = 0; fi < 4; fi++) {
+      const f = g*4+fi;
+      for (let oy = 0; oy < 4; oy++)
+        for (let ox = 0; ox < 4; ox++) {
+          let s = 0;
+          for (let ci = 0; ci < 8; ci++) {
+            const c = inp[ci];
+            for (let ky = 0; ky < 5; ky++)
+              for (let kx = 0; kx < 5; kx++)
+                s += h1p[(c*12+oy*2+ky)*12 + ox*2+kx] * W.H2w[((f*8+ci)*5+ky)*5+kx];
+          }
+          const i = (f*4+oy)*4+ox;
+          h2[i] = Math.tanh(s + W.H2b[i]);
+        }
+    }
+  }
+
+  const h3 = new Float64Array(30);
+  for (let j = 0; j < 30; j++) {
+    let s = 0;
+    for (let i = 0; i < 192; i++) s += h2[i] * W.H3w[i*30+j];
+    h3[j] = Math.tanh(s + W.H3b[j]);
+  }
+
+  const out = new Float64Array(10);
+  for (let j = 0; j < 10; j++) {
+    let s = 0;
+    for (let i = 0; i < 30; i++) s += h3[i] * W.outw[i*10+j];
+    out[j] = Math.tanh(s + W.outb[j]);
+  }
+  return out;
+}
+
+// ============================================================
+// UI
+// ============================================================
+const drawCanvas = document.getElementById('drawCanvas');
+const drawCtx = drawCanvas.getContext('2d');
+const previewCanvas = document.getElementById('previewCanvas');
+const previewCtx = previewCanvas.getContext('2d');
+const predDigitEl = document.getElementById('predDigit');
+const barsEl = document.getElementById('bars');
+const statusEl = document.getElementById('status');
+const clearBtn = document.getElementById('clearBtn');
+const kernelsGrid = document.getElementById('kernelsGrid');
+
+let weights = null;
+let drawing = false;
+
+for (let d = 0; d < 10; d++) {
+  const row = document.createElement('div');
+  row.className = 'bar-row';
+  row.innerHTML = `
+    <span class="bar-label">${d}</span>
+    <div class="bar-track"><div class="bar-fill" id="bar${d}"></div></div>
+    <span class="bar-pct" id="pct${d}">0%</span>
+  `;
+  barsEl.appendChild(row);
+}
+
+drawCtx.fillStyle = '#000';
+drawCtx.fillRect(0, 0, 280, 280);
+drawCtx.lineCap = 'round';
+drawCtx.lineJoin = 'round';
+drawCtx.strokeStyle = '#fff';
+drawCtx.lineWidth = 20;
+
+function getPos(e) {
+  const rect = drawCanvas.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+}
+function startDraw(e) {
+  e.preventDefault(); drawing = true;
+  const p = getPos(e);
+  drawCtx.beginPath(); drawCtx.moveTo(p.x, p.y);
+}
+function doDraw(e) {
+  if (!drawing) return; e.preventDefault();
+  const p = getPos(e);
+  drawCtx.lineTo(p.x, p.y); drawCtx.stroke();
+  drawCtx.beginPath(); drawCtx.moveTo(p.x, p.y);
+  predict();
+}
+function endDraw() { if (!drawing) return; drawing = false; predict(); }
+
+drawCanvas.addEventListener('mousedown', startDraw);
+drawCanvas.addEventListener('mousemove', doDraw);
+drawCanvas.addEventListener('mouseup', endDraw);
+drawCanvas.addEventListener('mouseleave', endDraw);
+drawCanvas.addEventListener('touchstart', startDraw);
+drawCanvas.addEventListener('touchmove', doDraw);
+drawCanvas.addEventListener('touchend', endDraw);
+
+clearBtn.addEventListener('click', () => {
+  drawCtx.fillStyle = '#000';
+  drawCtx.fillRect(0, 0, 280, 280);
+  predDigitEl.textContent = '?';
+  for (let d = 0; d < 10; d++) {
+    document.getElementById('bar'+d).style.width = '0%';
+    document.getElementById('bar'+d).className = 'bar-fill';
+    document.getElementById('pct'+d).textContent = '0%';
+  }
+  updatePreview(new Float64Array(256).fill(-1));
+});
+
+function getInput() {
+  const off = new OffscreenCanvas(16, 16);
+  const ctx = off.getContext('2d');
+  ctx.drawImage(drawCanvas, 0, 0, 16, 16);
+  const imgData = ctx.getImageData(0, 0, 16, 16);
+  const input = new Float64Array(256);
+  for (let i = 0; i < 256; i++) input[i] = imgData.data[i*4] / 127.5 - 1.0;
+  return input;
+}
+
+function updatePreview(input) {
+  const imgData = previewCtx.createImageData(16, 16);
+  for (let i = 0; i < 256; i++) {
+    const c = Math.max(0, Math.min(255, Math.round((input[i]+1.0)*127.5)));
+    imgData.data[i*4] = c; imgData.data[i*4+1] = c;
+    imgData.data[i*4+2] = c; imgData.data[i*4+3] = 255;
+  }
+  const tmp = new OffscreenCanvas(16, 16);
+  tmp.getContext('2d').putImageData(imgData, 0, 0);
+  previewCtx.imageSmoothingEnabled = false;
+  previewCtx.drawImage(tmp, 0, 0, 128, 128);
+}
+
+function predict() {
+  if (!weights) return;
+  const input = getInput();
+  updatePreview(input);
+  const out = forward(input, weights);
+
+  let maxOut = -Infinity;
+  for (let j = 0; j < 10; j++) if (out[j] > maxOut) maxOut = out[j];
+  const scores = new Float64Array(10);
+  let sumExp = 0;
+  for (let j = 0; j < 10; j++) {
+    scores[j] = Math.exp((out[j] - maxOut) * 5);
+    sumExp += scores[j];
+  }
+
+  let bestIdx = 0, bestScore = 0;
+  for (let j = 0; j < 10; j++) {
+    const pct = (scores[j] / sumExp) * 100;
+    const barEl = document.getElementById('bar'+j);
+    const pctEl = document.getElementById('pct'+j);
+    barEl.style.width = pct + '%';
+    pctEl.textContent = pct.toFixed(0) + '%';
+    if (pct > bestScore) { bestScore = pct; bestIdx = j; }
+    barEl.className = 'bar-fill';
+  }
+  document.getElementById('bar'+bestIdx).className = 'bar-fill active';
+  predDigitEl.textContent = bestIdx;
+}
+
+function drawKernels() {
+  if (!weights) return;
+  kernelsGrid.innerHTML = '';
+  for (let f = 0; f < 12; f++) {
+    const cell = document.createElement('div');
+    cell.className = 'kernel-cell';
+    const c = document.createElement('canvas');
+    c.width = 30; c.height = 30;
+    c.style.width = '30px'; c.style.height = '30px';
+    const ctx = c.getContext('2d');
+    const imgData = ctx.createImageData(5, 5);
+    let mn = Infinity, mx = -Infinity;
+    for (let i = 0; i < 25; i++) {
+      const v = weights.H1w[f*25+i];
+      if (v < mn) mn = v; if (v > mx) mx = v;
+    }
+    const range = mx - mn || 1;
+    for (let i = 0; i < 25; i++) {
+      const v = Math.round(((weights.H1w[f*25+i]-mn)/range)*255);
+      imgData.data[i*4]=v; imgData.data[i*4+1]=v;
+      imgData.data[i*4+2]=v; imgData.data[i*4+3]=255;
+    }
+    const tmp = new OffscreenCanvas(5, 5);
+    tmp.getContext('2d').putImageData(imgData, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tmp, 0, 0, 30, 30);
+    cell.appendChild(c);
+    const lbl = document.createElement('div');
+    lbl.className = 'lbl'; lbl.textContent = 'H1.'+(f+1);
+    cell.appendChild(lbl);
+    kernelsGrid.appendChild(cell);
+  }
+}
+
+fetch('/data/weights.json')
+  .then(r => r.json())
+  .then(w => {
+    weights = {};
+    for (const [key, val] of Object.entries(w))
+      weights[key] = new Float64Array(val.data);
+    statusEl.textContent = 'Ready! Draw a digit (0-9) on the canvas.';
+    drawKernels();
+  })
+  .catch(err => { statusEl.textContent = 'Error loading weights: ' + err.message; });
+</script>
+</body>
+</html>
